@@ -127,6 +127,6 @@ python benchmarks/empirical_audit.py
 
 ## Research status
 
-RBIA is an early research-software implementation of a finite Bayesian inverse problem, not a claim of a new statistical theorem. Before real-world deployment, calibrate signatures and noise on independent historical or experimental data, evaluate model misspecification, and report sensitivity to assumptions. See the theory document for references and limitations.
+RBIA is an early research-software implementation of a finite Bayesian inverse problem, not a claim of a new statistical theorem. Before real-world deployment, calibrate signatures and noise on independent historical and/or experimental data, evaluate model misspecification, and report sensitivity to assumptions. See the theory document for references and limitations.
 
 Released under the BSD 3-Clause licence. See [LICENSE](LICENSE).
