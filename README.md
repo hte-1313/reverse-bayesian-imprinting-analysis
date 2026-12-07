@@ -1,5 +1,13 @@
 # Reverse Bayesian Imprinting Analysis 
 
+
+[![CI](https://github.com/hte-1313/reverse-bayesian-imprinting-analysis/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hte-1313/reverse-bayesian-imprinting-analysis/actions/workflows/ci.yml)
+![Version](https://img.shields.io/badge/version-0.1.3-blue)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+[![License](https://img.shields.io/badge/license-BSD_3--Clause-blue)](LICENSE)
+![Research Status](https://img.shields.io/badge/status-experimental-orange)
+
+
 Reverse Bayesian Imprinting Analysis is an experimental Python library for estimating probabilities of explicitly specified historical hypotheses from present-day multivariate observations. It does not require timestamps for the observed rows.
 
 Version 0.1.3 implements exact Bayesian inference over a finite set of candidate histories under a shared diagonal Gaussian observation model. The package name and release are provisional until publication.
