@@ -93,6 +93,8 @@ numerical transformations underlying the framework.
 
 ## Documentation
 
+
+- [Research and Development Roadmap](ROADMAP.md)
 - [Mathematical foundations](docs/theory.md)
 - [Public API and numerical constraints](docs/api.md)
 - [Synthetic recovery example](examples/synthetic_recovery.py)
