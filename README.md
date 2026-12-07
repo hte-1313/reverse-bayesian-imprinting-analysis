@@ -12,6 +12,49 @@ Reverse Bayesian Imprinting Analysis is an experimental Python library for estim
 
 Version 0.1.3 implements exact Bayesian inference over a finite set of candidate histories under a shared diagonal Gaussian observation model. The package name and release are provisional until publication.
 
+
+## How RBIA Works
+
+RBIA reconstructs probabilities of candidate historical
+conditions from present-day observable measurements.
+
+```mermaid
+flowchart LR
+    A[Candidate histories] --> B[Expected historical imprints]
+    B --> D[Bayesian inference]
+    C[Present-day observations] --> D
+    D --> E[Historical posterior probabilities]
+```
+
+The framework combines three principal sources of information:
+
+- Expected observable effects of historical events.
+- Present-day measurements and their associated uncertainty.
+- Prior probabilities assigned to candidate histories.
+
+## Illustrative Results
+
+The synthetic example in the Quick Start section compares
+three candidate historical conditions.
+
+| Observation | No exposure | Recent exposure | Older exposure |
+|---|---:|---:|---:|
+| 3.8, -1.9 | 0.0% | 100.0% | 0.0% |
+| 1.4, -0.7 | 9.2% | 0.0% | 90.8% |
+| 0.1, missing | 97.6% | 0.0% | 2.4% |
+
+Probabilities are rounded for presentation.
+
+These results illustrate how RBIA distinguishes between
+specified historical hypotheses, including when some
+measurements are unavailable.
+
+The probabilities are conditional on the supplied forward
+model, measurement uncertainty and prior assumptions.
+This synthetic example does not constitute independent
+validation of real-world historical reconstruction.
+
+
 ## Installation
 
 Python 3.10 or newer is required. The local verification used Python 3.13.5; the CI matrix must pass before release. From the cloned repository root:
