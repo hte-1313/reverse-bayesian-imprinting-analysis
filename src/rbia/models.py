@@ -14,6 +14,8 @@ from numpy.typing import ArrayLike
 
 from ._validation import FloatArray, real
 
+_MAX_CACHE_SIZE = 4096
+
 
 def _decimal_row(
     baseline: list[Decimal],
@@ -22,42 +24,53 @@ def _decimal_row(
     rates: list[Decimal],
     strengths: list[Decimal],
     precision: int,
+    cache: dict[tuple[int, Decimal], Decimal],
 ) -> tuple[list[Decimal], bool]:
-    """Evaluate the expected feature values for a single candidate history.
-
-    Use configurable decimal precision to reduce rounding errors when
-    historical imprints differ substantially in magnitude or exhibit
-    severe numerical cancellation.
-    """
-
-    # Isolate the decimal arithmetic context to prevent external
-    # precision settings from affecting numerical reproducibility.
+    """Evaluate one candidate history using adaptive decimal precision."""
     with localcontext(Context(
         prec=precision, rounding=ROUND_HALF_EVEN, Emin=-999999, Emax=999999,
         traps=[InvalidOperation, DivisionByZero, Overflow],
     )):
         amplitudes = []
 
-        # Calculate residual event amplitudes using exponential decay.
-        # Each amplitude depends on event strength, age and decay rate.
         for age, rate, strength in zip(times, rates, strengths, strict=True):
+            if not strength:
+                amplitudes.append(Decimal(0))
+                continue
+
             decay = age * rate
 
-            # Truncate negligible contributions beyond the decay threshold.
-            amplitudes.append(strength * (-decay).exp() if strength and decay < 2300 else Decimal(0))
+            if decay >= 2300:
+                amplitudes.append(Decimal(0))
+                continue
+
+            if not decay:
+                amplitudes.append(strength * Decimal(1))
+                continue
+
+            # Reuse decay factors only at the same arithmetic precision.
+            key = (precision, decay)
+            factor = cache.get(key)
+
+            if factor is None:
+                factor = (-decay).exp()
+                if len(cache) < _MAX_CACHE_SIZE:
+                    cache[key] = factor
+
+            amplitudes.append(strength * factor)
 
         result = []
         uncertain = False
 
-        # Superimpose residual event signatures onto the baseline
-        # to construct the expected value of each observed feature.
         for base, signature in zip(baseline, zip(*effects, strict=True), strict=True):
-            terms = [base, *(a * e for a, e in zip(amplitudes, signature, strict=True))]
+            terms = [
+                base,
+                *(a * e for a, e in zip(amplitudes, signature, strict=True)),
+            ]
             total = sum(terms, Decimal(0))
             scale = max(map(abs, terms))
 
-            # Detect severe numerical cancellation by comparing the
-            # residual magnitude with the largest contributing term.
+            # Preserve the existing severe-cancellation detection rule.
             uncertain |= bool(scale and abs(total) <= scale * Decimal("1e-40"))
             result.append(total)
 
@@ -126,20 +139,18 @@ def exponential_means(
     decaying. Interactions between events are not explicitly modelled.
 
     Decimal arithmetic with adaptive precision is used to mitigate
-    numerical cancellation and intermediate overflow.
+    numerical cancellation and intermediate overflow. A bounded local
+    cache reuses exponential factors at matching decimal precision.
 
     The function constructs expected observations conditional on supplied
     historical hypotheses. It does not independently estimate event ages,
     signatures, decay rates or strengths from observed data.
     """
-
-    # Validate numerical inputs before constructing the forward model.
     base = real(baseline, "baseline")
     effects = real(signatures, "signatures")
     times = real(ages, "ages")
     rates = real(decay, "decay")
 
-    # Enforce consistent dimensions across features, events and histories.
     if base.ndim != 1 or base.size == 0:
         raise ValueError("baseline must be a nonempty feature vector")
 
@@ -151,47 +162,46 @@ def exponential_means(
     if times.ndim != 2 or times.shape[1] != events or not times.shape[0]:
         raise ValueError("ages must have shape (histories, events)")
 
-    # Broadcast a shared decay rate across all historical events.
     if rates.ndim == 0:
         rates = np.full(events, rates)
 
-    # Negative ages or decay rates are incompatible with the model.
     if rates.shape != (events,) or np.any(rates < 0) or np.any(times < 0):
         raise ValueError("ages and decay rates must be nonnegative")
 
-    # Default to unit event strengths when no coefficients are supplied.
-    amplitudes = np.ones_like(times) if strengths is None else real(strengths, "strengths")
+    amplitudes = (
+        np.ones_like(times) if strengths is None else real(strengths, "strengths")
+    )
 
     if amplitudes.shape != times.shape or np.any(amplitudes < 0):
         raise ValueError("strengths must be nonnegative with the same shape as ages")
 
-    # Preserve the exact binary floating-point values during conversion
-    # to decimal arithmetic.
     def decimals(row: FloatArray) -> list[Decimal]:
         return [Decimal.from_float(float(v)) for v in row]
 
-    # Precompute quantities shared by all candidate histories.
     base_decimal = decimals(base)
     effects_decimal = [decimals(row) for row in effects]
     rates_decimal = decimals(rates)
 
+    # The cache is local to this call; no shared mutable state persists.
+    cache: dict[tuple[int, Decimal], Decimal] = {}
     means = np.empty((len(times), len(base)))
 
-    # Evaluate the forward imprint model independently for each history.
     for i, (ages_row, strengths_row) in enumerate(zip(times, amplitudes, strict=True)):
-        args = (base_decimal, effects_decimal, decimals(ages_row), rates_decimal, decimals(strengths_row))
+        args = (
+            base_decimal,
+            effects_decimal,
+            decimals(ages_row),
+            rates_decimal,
+            decimals(strengths_row),
+        )
 
-        # Begin with 80-digit decimal precision and increase to 1100
-        # digits when the cancellation heuristic indicates uncertainty.
-        values, uncertain = _decimal_row(*args, 80)
+        values, uncertain = _decimal_row(*args, 80, cache)
 
         if uncertain:
-            values, _ = _decimal_row(*args, 1100)
+            values, _ = _decimal_row(*args, 1100, cache)
 
         means[i] = [float(v) for v in values]
 
-    # Reject nonfinite results rather than propagate invalid expected
-    # values into the Bayesian inference engine.
     if not np.isfinite(means).all():
         raise FloatingPointError("imprint mean exceeds float64 range")
 
