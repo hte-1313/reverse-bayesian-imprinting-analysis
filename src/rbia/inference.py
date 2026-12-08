@@ -225,7 +225,10 @@ class ImprintModel:
         # Allocate one residual buffer per batch. Entries excluded by
         # the observation mask remain zero for every candidate history.
         residual = np.zeros_like(x)
+        difficult = np.zeros(len(x), dtype=bool)
 
+        # Detect difficult rows during likelihood evaluation rather than
+        # allocating temporary copies of the supported-history scores.
         with np.errstate(all="ignore"):
             for index in supported:
                 np.subtract(
@@ -234,13 +237,12 @@ class ImprintModel:
                 np.divide(residual, self._noise, out=residual)
                 np.square(residual, out=residual)
 
-                scores[:, index] = -0.5 * np.sum(residual, axis=1)
+                likelihood = -0.5 * np.sum(residual, axis=1)
+                scores[:, index] = likelihood
+                difficult |= (likelihood < -2048) | ~np.isfinite(likelihood)
 
-        # Identify extreme or nonfinite likelihood calculations
-        # requiring the exact rational arithmetic fallback.
-        difficult = np.any(scores[:, supported] < -2048, axis=1)
-        difficult |= ~np.isfinite(scores[:, supported]).all(axis=1)
-
+        # Recalculate extreme or nonfinite likelihoods using the exact
+        # rational arithmetic fallback before posterior normalisation.
         for row in np.flatnonzero(difficult):
             scores[row, supported] = self._exact_contrasts(
                 x[row], supported
