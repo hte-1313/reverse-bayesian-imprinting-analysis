@@ -154,44 +154,55 @@ class ImprintModel:
         return array
 
     def _exact_contrasts(
-        self, row: FloatArray, supported: NDArray
+        self,
+        row: FloatArray,
+        supported: NDArray,
+        cache: dict[int, tuple[tuple[Fraction, Fraction], ...]],
     ) -> list[float]:
-        """Evaluate relative Gaussian log-likelihoods using rational arithmetic.
+        """Evaluate centred Gaussian log-likelihood contrasts exactly.
 
-        This fallback avoids floating-point overflow and cancellation
-        when standard likelihood calculations encounter extreme values.
+        Use the first supported history as a reference. For each observed
+        feature, the relative log-likelihood of history i is
+
+            (mean_i - mean_ref) * (x - (mean_i + mean_ref) / 2) / sigma**2.
+
+        Cache exact coefficients within the current inference batch.
+        This avoids repeatedly converting fixed model parameters and
+        squaring potentially enormous standardised residuals.
         """
-
-        # Retain only available features that distinguish
-        # between supported historical hypotheses.
         observed = np.flatnonzero(~np.isnan(row) & self._informative)
+        contrasts = [Fraction(0) for _ in supported]
 
-        # Convert validated floating-point values into exact rational
-        # representations before evaluating squared distances.
-        x = [Fraction(float(row[j])) for j in observed]
-        noise = [Fraction(float(self._noise[j])) for j in observed]
+        for j in observed:
+            feature = int(j)
+            coefficients = cache.get(feature)
 
-        # Calculate the squared standardised distance between the
-        # observation and each candidate historical feature vector.
-        distances = [
-            sum(
-                (
-                    ((value - Fraction(float(self._means[i, j]))) / sigma) ** 2
-                    for value, j, sigma in zip(x, observed, noise, strict=True)
-                ),
-                Fraction(0),
-            )
-            for i in supported
-        ]
+            if coefficients is None:
+                sigma = Fraction(float(self._noise[j]))
+                variance = sigma * sigma
+                reference = Fraction(float(self._means[supported[0], j]))
+                pairs = []
 
-        # Centre likelihood contrasts around the best-fitting history.
-        # Gaussian normalisation terms cancel because measurement
-        # standard deviations are shared across histories.
-        best = min(distances)
+                for i in supported[1:]:
+                    mean = Fraction(float(self._means[i, j]))
+                    slope = (mean - reference) / variance
+                    midpoint = (mean + reference) / 2
+                    pairs.append((slope, midpoint))
 
-        # Bound extremely negative contrasts before converting them
-        # back to float64 for subsequent posterior normalisation.
-        return [float(max(-2300, (best - distance) / 2)) for distance in distances]
+                coefficients = tuple(pairs)
+                cache[feature] = coefficients
+
+            value = Fraction(float(row[j]))
+
+            for k, (slope, midpoint) in enumerate(coefficients, start=1):
+                if slope:
+                    contrasts[k] += slope * (value - midpoint)
+
+        # Centre before converting to float64. Keep the original
+        # contrast floor and subsequent log-space prior normalisation.
+        best = max(contrasts)
+
+        return [float(max(-2300, contrast - best)) for contrast in contrasts]
 
     def _posterior(self, data: NDArray) -> FloatArray:
         """Calculate Bayesian posterior probabilities for one observation batch.
@@ -235,18 +246,25 @@ class ImprintModel:
                 np.subtract(
                     x, self._means[index], out=residual, where=observed
                 )
+
                 np.divide(residual, self._noise, out=residual)
                 np.square(residual, out=residual)
 
                 likelihood = -0.5 * np.sum(residual, axis=1)
                 scores[:, index] = likelihood
+
                 difficult |= (likelihood < -2048) | ~np.isfinite(likelihood)
 
         # Recalculate extreme or nonfinite likelihoods using the exact
         # rational arithmetic fallback before posterior normalisation.
+        # Cache exact coefficients only for features encountered by
+        # fallback rows. The cache is local to this batch and is discarded
+        # afterwards, avoiding persistent state or cross-thread mutation.
+        exact_cache: dict[int, tuple[tuple[Fraction, Fraction], ...]] = {}
+
         for row in np.flatnonzero(difficult):
             scores[row, supported] = self._exact_contrasts(
-                x[row], supported
+                x[row], supported, exact_cache
             )
 
         # Apply Bayes' theorem using stable log-space normalisation.
