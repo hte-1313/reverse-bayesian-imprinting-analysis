@@ -4,156 +4,193 @@
 [![CI](https://github.com/hte-1313/reverse-bayesian-imprinting-analysis/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hte-1313/reverse-bayesian-imprinting-analysis/actions/workflows/ci.yml)
 ![Version](https://img.shields.io/badge/version-0.1.3-blue)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![NumPy](https://img.shields.io/badge/NumPy-1.26%2B-blue)
 [![License](https://img.shields.io/badge/license-BSD_3--Clause-blue)](LICENSE)
 ![Research Status](https://img.shields.io/badge/status-experimental-orange)
 
+**A scientific Python library for probabilistic historical reconstruction from incomplete present-day evidence.**
+
 Reverse Bayesian Imprinting Analysis (RBIA) is an experimental
-Python library for estimating probabilities of explicitly
-specified historical hypotheses from present-day multivariate
-observations.
+scientific computing framework for estimating posterior probabilities
+over explicitly specified historical hypotheses using present-day
+multivariate observations.
 
-The framework addresses a class of inverse problems in which
-historical conditions are not directly observable but may leave
-measurable statistical imprints in present-day data.
+RBIA addresses a class of Bayesian inverse problems in which historical
+conditions are not directly observable but may leave measurable
+statistical imprints in contemporary data.
 
-Observed data rows do not require timestamps. Historical
-parameters are instead represented within the specified
-candidate hypothesis space.
+The framework combines mathematical forward modelling, Bayesian
+inference, numerical analysis, statistical diagnostics and uncertainty
+quantification within a lightweight NumPy-based implementation.
 
-Version 0.1.3 implements exact Bayesian inference, subject to
-finite-precision numerical arithmetic, over a finite set of
-candidate histories under a shared diagonal Gaussian
-observation model.
+Observed data rows do not require historical timestamps. Historical
+parameters are represented within the specified candidate hypothesis
+space.
 
-The framework is currently under active research and development.
+RBIA is experimental research software. Its outputs are conditional on
+the supplied hypotheses, observation model and prior assumptions.
+
+---
+
+## Contents
+
+- [How RBIA Works](#how-rbia-works)
+- [Principal Features](#principal-features)
+- [Installation](#installation)
+- [Quick Start](#quick-start)
+- [Illustrative Results](#illustrative-results)
+- [Uncertainty Quantification](#uncertainty-quantification)
+- [Predictive Probability Calibration](#predictive-probability-calibration)
+- [Bootstrap Performance Evaluation](#bootstrap-performance-evaluation)
+- [Mathematical Foundations](#mathematical-foundations)
+- [Public Python Interface](#public-python-interface)
+- [Computational Architecture](#computational-architecture)
+- [Numerical Reliability](#numerical-reliability)
+- [Large-Scale Inference](#large-scale-inference)
+- [Verification and Validation](#verification-and-validation)
+- [Potential Applications](#potential-applications)
+- [Scope and Limitations](#scope-and-limitations)
+- [Reproducibility](#reproducibility)
+- [Documentation](#documentation)
+- [Research Roadmap](#research-roadmap)
+- [Citation](#citation)
+- [Contributions](#contributions)
+- [Licence](#licence)
+
+---
 
 ## How RBIA Works
 
-RBIA estimates probabilities of candidate historical conditions
-by combining a historical forward model with Bayesian inference.
+RBIA reconstructs probabilities of candidate historical conditions
+by combining a historical forward operator with Bayesian inversion.
 
 ```mermaid
-flowchart LR
-    A[Candidate histories] --> B[Expected historical imprints]
-    B --> D[Bayesian inference]
-    C[Present-day observations] --> D
-    P[Prior probabilities] --> D
-    N[Measurement uncertainty] --> D
-    D --> E[Historical posterior probabilities]
+flowchart TD
+    A[Candidate historical hypotheses] --> B[Historical forward operator]
+    B --> C[Expected observable imprints]
+    D[Present-day measurements] --> F[Gaussian likelihood]
+    C --> F
+    E[Measurement uncertainty] --> F
+    F --> H[Bayesian inversion]
+    G[Prior probabilities] --> H
+    H --> I[Posterior historical probabilities]
+    I --> J[Entropy and credible sets]
+    I --> K[Predictive probability calibration]
+    I --> L[Statistical evaluation]
 ```
 
-The framework combines:
+The principal computational stages are:
 
-- Expected observable effects of historical events.
-- Present-day measurements.
-- Measurement uncertainty.
-- Prior probabilities assigned to candidate histories.
+1. Define candidate historical hypotheses.
+2. Specify expected historical event signatures.
+3. Construct expected present-day observations.
+4. Specify measurement uncertainty and prior probabilities.
+5. Evaluate the observation likelihood under each hypothesis.
+6. Calculate posterior probabilities using Bayes' theorem.
+7. Assess uncertainty, identifiability and predictive performance.
 
-The resulting posterior distribution represents the relative
-probabilities of the specified historical hypotheses under
-the supplied modelling assumptions.
+The framework estimates probabilities within the supplied hypothesis
+space rather than automatically discovering unknown historical events.
 
-## Illustrative Results
+---
 
-The synthetic example in the Quick Start section compares
-three candidate historical conditions.
+## Principal Features
 
-| Observation | No exposure | Recent exposure | Older exposure |
-|---|---:|---:|---:|
-| 3.8, -1.9 | 0.000% | 99.991% | 0.009% |
-| 1.4, -0.7 | 9.151% | 0.001% | 90.848% |
-| 0.1, missing | 97.581% | 0.000% | 2.419% |
+| Capability | Description |
+|---|---|
+| Historical forward modelling | Constructs expected observable imprints from candidate historical parameters |
+| Exponential imprint dynamics | Represents attenuation of historical event signatures |
+| Multi-event modelling | Supports multiple co-occurring historical events |
+| Bayesian inversion | Calculates posterior probabilities over finite candidate histories |
+| Missing-data marginalisation | Marginalises unavailable measurements under the specified observation model |
+| Observational equivalence | Identifies histories with identical expected observable values |
+| Prior sensitivity | Measures posterior dependence on alternative prior assumptions |
+| Posterior entropy | Quantifies uncertainty using Shannon entropy |
+| Posterior credible sets | Identifies high-probability collections of candidate histories |
+| Probability calibration | Supports predictive temperature scaling |
+| Bootstrap evaluation | Estimates approximate confidence intervals for predictive Brier scores |
+| Paired model comparison | Supports paired bootstrap comparisons of predictive performance |
+| Synthetic simulation | Generates reproducible observations and corresponding historical labels |
+| Batched inference | Supports bounded intermediate memory during large-scale computation |
+| High-precision arithmetic | Protects selected numerically difficult forward calculations |
+| Exact-rational fallback | Protects selected extreme Gaussian likelihood calculations |
+| Exponential memoisation | Reuses repeated decay factors during historical grid construction |
+| Automated verification | Includes regression tests, numerical audits and empirical benchmarks |
 
-Probabilities are rounded to three decimal places.
-A displayed probability of zero does not necessarily
-indicate an exactly zero mathematical probability.
+RBIA requires only NumPy as a runtime dependency.
 
-These results illustrate how RBIA distinguishes between
-specified historical hypotheses, including when some
-measurements are unavailable.
-
-The probabilities are conditional on the supplied forward
-model, measurement uncertainty and prior assumptions.
-
-This synthetic example does not constitute independent
-validation of real-world historical reconstruction.
+---
 
 ## Installation
 
-RBIA requires Python 3.10 or newer.
+### Requirements
 
-The continuous integration workflow tests Python 3.10,
-3.11, 3.12 and 3.13.
+- Python 3.10 or newer.
+- NumPy 1.26 or newer.
+- Git for direct repository installation.
 
-### Direct Installation from GitHub
+Continuous integration currently tests Python 3.10, 3.11, 3.12
+and 3.13 on Linux.
 
-Install RBIA directly using pip with Git installed:
+### Install Directly from GitHub
 
 ```bash
 python -m pip install git+https://github.com/hte-1313/reverse-bayesian-imprinting-analysis.git
 ```
 
-### Installation from Source
-
-Clone the repository:
+### Install from Source
 
 ```bash
 git clone https://github.com/hte-1313/reverse-bayesian-imprinting-analysis.git
 cd reverse-bayesian-imprinting-analysis
-```
-
-Install the library:
-
-```bash
 python -m pip install .
 ```
 
 ### Development Installation
 
-For contributors and researchers working with the source code:
-
 ```bash
 python -m pip install -e '.[dev]'
 ```
 
-To install additional dependencies for numerical audits
-and empirical evaluation:
+Install additional dependencies for numerical verification and
+empirical evaluation:
 
 ```bash
 python -m pip install -e '.[dev,audit,empirical]'
 ```
 
-Run the automated tests:
-
-```bash
-python -m pytest
-```
-
 ### Verify Installation
 
 ```python
-from rbia import ImprintModel, exponential_means, simulate
+from rbia import ImprintModel, exponential_means
 
 print("RBIA imported successfully.")
 ```
 
-### Dependencies
+RBIA is currently distributed through its GitHub repository.
 
-NumPy is the principal runtime dependency of RBIA.
+For reproducible research, record the exact repository commit used.
+The main development branch may change between installations.
 
-Additional dependencies used for development, numerical
-verification and empirical evaluation are optional.
-
-RBIA is currently available through its GitHub repository.
-
-For reproducible research, record the exact software commit
-used, as the main branch may change during development.
+---
 
 ## Quick Start
 
+The following example compares three candidate historical conditions:
+
+- No historical exposure.
+- Recent historical exposure.
+- Older historical exposure.
+
 ```python
 import numpy as np
-from rbia import ImprintModel, equivalent_histories, exponential_means
+
+from rbia import (
+    ImprintModel,
+    exponential_means,
+    posterior_credible_set,
+    posterior_entropy,
+)
 
 means = exponential_means(
     baseline=[0, 0],
@@ -167,7 +204,11 @@ model = ImprintModel(
     means=means,
     noise=[0.6, 0.6],
     prior=[0.6, 0.2, 0.2],
-    names=["no exposure", "recent exposure", "older exposure"],
+    names=[
+        "no exposure",
+        "recent exposure",
+        "older exposure",
+    ],
 )
 
 observations = np.array([
@@ -178,25 +219,623 @@ observations = np.array([
 
 posterior = model.predict_proba(observations)
 
+entropy = posterior_entropy(posterior)
+
+credible = posterior_credible_set(
+    posterior,
+    level=0.95,
+)
+
+print("Candidate histories:")
 print(model.names)
-print(posterior.round(3))
+
+print("\nPosterior probabilities:")
+print(posterior.round(4))
+
+print("\nPosterior entropy:")
+print(entropy.round(4))
+
+print("\n95% posterior credible sets:")
+
+for row in credible:
+    print(np.asarray(model.names)[row].tolist())
+```
+
+Each posterior row contains probabilities over the specified candidate
+histories in the order defined by `model.names`.
+
+Missing observations are represented using `np.nan`.
+
+Measurement noise is expressed as a standard deviation, not a variance.
+
+---
+
+## Illustrative Results
+
+The synthetic Quick Start example produces the following approximate
+posterior probabilities:
+
+| Observation | No exposure | Recent exposure | Older exposure |
+|---|---:|---:|---:|
+| 3.8, -1.9 | 0.000% | 99.991% | 0.009% |
+| 1.4, -0.7 | 9.151% | 0.001% | 90.848% |
+| 0.1, missing | 97.581% | 0.000% | 2.419% |
+
+Probabilities are rounded to three decimal places.
+
+A displayed probability of zero does not necessarily indicate an
+exactly zero mathematical probability.
+
+These results illustrate how historical hypotheses can be distinguished
+under a specified forward model, including when some measurements
+are unavailable.
+
+This is a synthetic demonstration, not independent validation of
+real-world historical reconstruction.
+
+---
+
+## Uncertainty Quantification
+
+RBIA provides several complementary approaches for assessing
+uncertainty within the specified historical hypothesis space.
+
+### Posterior Entropy
+
+Shannon entropy measures the concentration of a posterior probability
+distribution:
+
+$$
+S(p)=-\sum_{h=1}^{K}p_h\log(p_h).
+$$
+
+```python
+from rbia import posterior_entropy
+
+entropy = posterior_entropy(posterior)
+
+print(entropy)
+```
+
+Lower entropy indicates greater posterior concentration.
+
+Higher entropy indicates greater uncertainty across candidate histories.
+
+Entropy does not independently establish historical correctness,
+predictive calibration or model adequacy.
+
+### Posterior Credible Sets
+
+A posterior credible set identifies candidate histories whose combined
+probability reaches the requested proportion of posterior mass,
+subject to finite-precision arithmetic.
+
+```python
+from rbia import posterior_credible_set
+
+credible = posterior_credible_set(
+    posterior,
+    level=0.95,
+)
+```
+
+The result is a Boolean array with the same shape as the posterior
+probability matrix.
+
+Histories are included in descending probability order, with all
+equal-probability ties at the cutoff retained.
+
+Consequently, the total included probability may exceed the
+requested level.
+
+Posterior credible sets do not independently guarantee frequentist
+coverage or real-world historical correctness.
+
+### Prior Sensitivity
+
+```python
+from rbia import prior_sensitivity
+
+sensitivity = prior_sensitivity(
+    model,
+    observations,
+    alternative_prior=[0.4, 0.3, 0.3],
+)
+
+print(sensitivity)
+```
+
+Prior sensitivity is measured using total variation distance:
+
+$$
+\operatorname{TV}(p,q)
+=
+\frac{1}{2}
+\sum_{h=1}^{K}|p_h-q_h|.
+$$
+
+Values range from zero to one, subject to numerical precision.
+
+### Observational Equivalence
+
+```python
+from rbia import equivalent_histories
+
 print(equivalent_histories(model))
 ```
 
-Each row of `posterior` contains probabilities over
-the candidate histories identified by `model.names`.
+Histories with identical expected values over observed features
+cannot be distinguished through their likelihoods under the
+current shared Gaussian observation model.
 
-The posterior probabilities are conditional on the
-supplied historical hypotheses, prior probabilities,
-event signatures and measurement uncertainty.
+Differences in posterior probabilities between equivalent histories
+therefore arise from their prior probabilities.
 
-The values in this example are synthetic rather than
-measurements of actual historical exposures.
+---
+
+## Predictive Probability Calibration
+
+RBIA supports temperature scaling as an optional predictive
+recalibration procedure.
+
+Given predictive probabilities $p_h$, the temperature-scaled
+probabilities are:
+
+$$
+q_h(T)
+=
+\frac{p_h^{1/T}}
+{\sum_{g=1}^{K}p_g^{1/T}}.
+$$
+
+The temperature is fitted by minimising negative log loss on
+independent labelled calibration data.
+
+```python
+from rbia import (
+    fit_temperature,
+    simulate,
+    temperature_scale,
+)
+
+# Independent synthetic calibration observations.
+calibration_data, calibration_labels = simulate(
+    model,
+    5000,
+    seed=42,
+)
+
+calibration_probabilities = model.predict_proba(
+    calibration_data
+)
+
+temperature = fit_temperature(
+    calibration_probabilities,
+    calibration_labels,
+)
+
+# Independent synthetic test observations.
+test_data, test_labels = simulate(
+    model,
+    10000,
+    seed=43,
+)
+
+test_probabilities = model.predict_proba(test_data)
+
+calibrated_probabilities = temperature_scale(
+    test_probabilities,
+    temperature,
+)
+
+print("Fitted temperature:", temperature)
+```
+
+The implementation searches temperatures between 0.05 and 20.
+
+- A temperature above one generally softens predictive probabilities.
+- A temperature below one generally sharpens predictive probabilities.
+- A temperature of one preserves the distribution mathematically.
+
+Temperature scaling preserves mathematical class ordering, although
+floating-point arithmetic may introduce ties or underflow.
+
+Input probabilities equal to zero remain zero.
+
+Calibration requires independent labelled data. The final test
+dataset must not be used to estimate the temperature.
+
+Calibrated predictive probabilities are not necessarily Bayesian
+posteriors under the original observation model.
+
+Temperature scaling does not guarantee improved real-world
+calibration or correct model misspecification.
+
+---
+
+## Bootstrap Performance Evaluation
+
+RBIA provides nonparametric percentile bootstrap confidence intervals
+for multiclass Brier scores.
+
+For $N$ observations and $K$ candidate histories, the multiclass
+Brier score is:
+
+$$
+\operatorname{BS}
+=
+\frac{1}{N}
+\sum_{i=1}^{N}
+\sum_{h=1}^{K}
+\left(p_{ih}-\mathbf{1}\{y_i=h\}\right)^2.
+$$
+
+Lower Brier scores indicate better probabilistic predictive
+performance under this scoring convention.
+
+```python
+from rbia import bootstrap_brier_score
+
+estimate, lower, upper = bootstrap_brier_score(
+    probabilities=test_probabilities,
+    labels=test_labels,
+    n_resamples=5000,
+    confidence=0.95,
+    seed=42,
+)
+
+print("Brier score:", estimate)
+print("95% confidence interval:", (lower, upper))
+```
+
+### Paired Predictive Comparison
+
+Compare calibrated predictions against the original model using
+the same independently evaluated observations:
+
+```python
+difference, lower, upper = bootstrap_brier_score(
+    probabilities=calibrated_probabilities,
+    labels=test_labels,
+    reference=test_probabilities,
+    n_resamples=5000,
+    confidence=0.95,
+    seed=42,
+)
+
+print("Brier score difference:", difference)
+print("95% confidence interval:", (lower, upper))
+```
+
+A negative difference favours the calibrated predictions.
+
+The bootstrap resamples complete observation cases, preserving
+the pairing between predictions and true labels.
+
+These confidence intervals are approximate and conditional on
+fixed prediction models.
+
+They do not incorporate training uncertainty or parameter
+uncertainty and may be unreliable for small or degenerate samples.
+
+The implementation assumes independent held-out observations.
+It should not be applied directly to clustered data, repeated
+measurements or pooled cross-validation predictions as a general
+out-of-sample performance interval.
+
+---
+
+## Mathematical Foundations
+
+RBIA is formulated as a finite Bayesian inverse problem.
+
+### Historical Hypothesis Space
+
+Let the candidate historical hypothesis space be:
+
+$$
+\mathcal{H}
+=
+\{H_1,H_2,\ldots,H_K\}.
+$$
+
+Each hypothesis represents a specified historical configuration,
+including event ages, event strengths and expected signatures.
+
+### Historical Forward Operator
+
+The expected observation for history $h$ and feature $j$ is:
+
+$$
+m_{hj}
+=
+b_j+
+\sum_{e=1}^{E}
+s_{he}a_{ej}
+\exp(-\lambda_e t_{he}).
+$$
+
+| Symbol | Interpretation |
+|---|---|
+| $m_{hj}$ | Expected feature value under history $h$ |
+| $b_j$ | Baseline feature value |
+| $s_{he}$ | Strength of event $e$ under history $h$ |
+| $a_{ej}$ | Feature-level event signature |
+| $\lambda_e$ | Event-specific decay rate |
+| $t_{he}$ | Candidate historical event age |
+| $E$ | Number of potential historical events |
+| $K$ | Number of candidate histories |
+
+### Gaussian Observation Model
+
+The current implementation assumes shared, conditionally independent
+Gaussian measurement errors.
+
+For a feature observation $x_j$:
+
+$$
+X_j\mid H_h
+\sim
+\mathcal{N}(m_{hj},\sigma_j^2).
+$$
+
+Let $\mathcal{O}$ denote the set of observed features.
+
+The likelihood is:
+
+$$
+L_h(x)
+=
+\prod_{j\in\mathcal{O}}
+\frac{1}{\sqrt{2\pi}\sigma_j}
+\exp\left(
+-\frac{(x_j-m_{hj})^2}{2\sigma_j^2}
+\right).
+$$
+
+### Bayesian Posterior
+
+Given prior probability $\pi_h$:
+
+$$
+P(H_h\mid x)
+=
+\frac{\pi_hL_h(x)}
+{\sum_{g=1}^{K}\pi_gL_g(x)}.
+$$
+
+The implemented inference targets the exact finite Bayesian posterior
+under the specified model, subject to finite-precision arithmetic
+and the documented numerical safeguards.
+
+### Stable Log-Space Inference
+
+Because Gaussian normalisation terms are shared across histories,
+they cancel during posterior normalisation.
+
+The resulting log-weight is:
+
+$$
+z_h
+=
+\log(\pi_h)
+-
+\frac{1}{2}
+\sum_{j\in\mathcal{O}}
+\left(
+\frac{x_j-m_{hj}}{\sigma_j}
+\right)^2.
+$$
+
+Posterior probabilities are computed using centred exponential
+normalisation:
+
+$$
+P(H_h\mid x)
+=
+\frac{\exp(z_h-z_{\max})}
+{\sum_{g=1}^{K}\exp(z_g-z_{\max})}.
+$$
+
+This transformation mitigates numerical overflow and underflow
+during posterior normalisation.
+
+### Missing Observations
+
+Unavailable measurements are marginalised by excluding their
+likelihood contributions when the missingness mechanism is ignorable
+under the specified model.
+
+When no informative measurements are available:
+
+$$
+P(H_h\mid x)=\pi_h.
+$$
+
+The implementation bypasses unnecessary likelihood evaluation
+for entirely uninformative observation batches.
+
+### Mathematical Documentation
+
+Formal definitions, derivations, propositions, proofs and numerical
+constraints are available in:
+
+- [Mathematical Foundations](docs/theory.md)
+- [Mathematical Proof Library](docs/proofs/README.md)
+- [Public API and Numerical Constraints](docs/api.md)
+
+Established mathematical identities are not presented as original
+mathematical theorems of RBIA.
+
+---
+
+## Public Python Interface
+
+The principal public functions are available directly from the
+`rbia` package:
+
+```python
+from rbia import (
+    ImprintModel,
+    bootstrap_brier_score,
+    equivalent_histories,
+    exponential_means,
+    fit_temperature,
+    posterior_credible_set,
+    posterior_entropy,
+    prior_sensitivity,
+    simulate,
+    temperature_scale,
+)
+```
+
+| Function or Method | Purpose |
+|---|---|
+| `exponential_means()` | Construct historical forward-model means |
+| `ImprintModel()` | Define a finite Bayesian historical model |
+| `predict_proba()` | Calculate posterior probability distributions |
+| `iter_predict_proba()` | Generate posterior probabilities in batches |
+| `equivalent_histories()` | Identify observationally equivalent histories |
+| `prior_sensitivity()` | Evaluate dependence on alternative prior assumptions |
+| `posterior_entropy()` | Calculate posterior Shannon entropy |
+| `posterior_credible_set()` | Identify high-probability candidate-history sets |
+| `fit_temperature()` | Estimate a predictive calibration temperature |
+| `temperature_scale()` | Transform predictive probabilities |
+| `bootstrap_brier_score()` | Estimate Brier scores and bootstrap intervals |
+| `simulate()` | Generate synthetic observations and labels |
+
+See the [Public API documentation](docs/api.md) and individual
+function docstrings for parameters, return values and constraints.
+
+---
+
+## Computational Architecture
+
+RBIA follows a modular scientific computing architecture.
+
+```mermaid
+flowchart TD
+    A[Input validation] --> B[Historical forward model]
+    A --> C[Bayesian inference engine]
+    B --> C
+    C --> D[Posterior distributions]
+    D --> E[Uncertainty diagnostics]
+    D --> F[Credible sets]
+    D --> G[Predictive calibration]
+    D --> H[Bootstrap evaluation]
+    C --> I[Synthetic simulation]
+    J[Independent tests and benchmarks] -.-> B
+    J -.-> C
+    J -.-> E
+    J -.-> F
+    J -.-> G
+    J -.-> H
+```
+
+### Source Modules
+
+| Module | Responsibility |
+|---|---|
+| `models.py` | Historical forward modelling |
+| `inference.py` | Bayesian posterior computation |
+| `_validation.py` | Numerical input validation |
+| `_covariance.py` | Internal covariance matrix validation |
+| `diagnostics.py` | Observational equivalence and prior sensitivity |
+| `uncertainty.py` | Posterior entropy |
+| `credible.py` | Posterior credible-set construction |
+| `calibration.py` | Predictive temperature scaling |
+| `bootstrap.py` | Bootstrap performance evaluation |
+| `simulation.py` | Synthetic data generation |
+
+The inference engine remains separate from predictive calibration
+and performance evaluation.
+
+Statistical diagnostics are optional and are executed only when
+explicitly requested.
+
+Internal covariance validation is groundwork for future development.
+Full covariance posterior inference is not currently implemented.
+
+---
+
+## Numerical Reliability
+
+RBIA prioritises numerical reliability alongside computational
+efficiency.
+
+The current implementation incorporates:
+
+- Stable logarithmic prior normalisation.
+- Stable posterior exponential normalisation.
+- Strict numerical input validation.
+- Explicit handling of missing observations.
+- Exclusion of zero-prior hypotheses from likelihood evaluation.
+- Elimination of likelihood contributions common to all supported histories.
+- Reusable numerical working arrays.
+- Cached supported-history indices.
+- Exact-rational Gaussian likelihood contrasts for difficult observations.
+- Adaptive Decimal precision during historical forward modelling.
+- Precision-aware exponential factor memoisation.
+- Bounded temporary caches.
+- Early return for entirely uninformative observation batches.
+- Batched posterior computation.
+
+### Adaptive Forward-Model Arithmetic
+
+The historical forward operator initially uses 80-digit Decimal
+arithmetic.
+
+When the cancellation heuristic indicates severe numerical
+cancellation, the calculation is repeated using 1100-digit precision.
+
+These safeguards mitigate selected difficult numerical conditions.
+They do not constitute a universal proof of correctly rounded
+transcendental calculations.
+
+### Precision-Aware Exponential Memoisation
+
+Repeated exponential factors are reused when identical decay arguments
+occur at the same arithmetic precision.
+
+The cache is local to each forward-model calculation and bounded
+to control memory consumption.
+
+This optimisation is particularly useful for structured candidate
+history grids containing repeated event ages.
+
+Workloads with entirely unique decay arguments may incur a small
+cache lookup overhead.
+
+### Exact-Rational Likelihood Contrasts
+
+For difficult observations, RBIA can evaluate Gaussian likelihood
+contrasts using exact rational arithmetic.
+
+Relative to a reference history $r$:
+
+$$
+\ell_h-\ell_r
+=
+\sum_{j\in\mathcal{O}}
+\frac{m_{hj}-m_{rj}}{\sigma_j^2}
+\left(
+x_j-\frac{m_{hj}+m_{rj}}{2}
+\right).
+$$
+
+The contrasts are centred before conversion to floating-point values.
+
+This approach mitigates selected extreme overflow and cancellation
+conditions.
+
+Extreme numerical workloads may be substantially slower than
+ordinary-scale inference.
+
+---
 
 ## Large-Scale Inference
 
-For large arrays, posterior probabilities can be consumed
-in batches rather than materialising the complete output.
+RBIA supports batched computation for large observation matrices.
 
 ```python
 for probabilities in model.iter_predict_proba(
@@ -206,160 +845,86 @@ for probabilities in model.iter_predict_proba(
     print(probabilities.shape)
 ```
 
+This interface avoids materialising the complete posterior output
+matrix simultaneously.
+
 A NumPy memory-mapped array can be supplied directly.
 
-For other storage systems, load observations in numerical
-chunks and call `predict_proba` on each chunk.
+For external storage systems, load numerical observations in
+chunks and call `predict_proba()` on each chunk.
 
-The model does not modify input observations. Input arrays
-should not be modified while consuming a batch iterator.
+Do not modify input observations while consuming a batch iterator.
 
-Batch processing limits intermediate memory requirements,
-although input conversion and complete posterior output
-may still require substantial memory.
+### Computational Complexity
 
-## Principal Features
+Let:
 
-| Feature | Description |
-|---|---|
-| Historical forward modelling | Constructs expected historical imprints from specified event parameters |
-| Bayesian inference | Estimates posterior probabilities over finite candidate histories |
-| Multi-event modelling | Represents multiple historical events within a candidate hypothesis |
-| Missing-data marginalisation | Excludes unavailable measurements from the likelihood when ignoring missingness is appropriate |
-| Prior sensitivity | Measures posterior changes under alternative prior assumptions |
-| Observational equivalence | Identifies histories with exactly identical expected observable values |
-| Synthetic simulation | Generates reproducible observations and corresponding historical labels |
-| Batched inference | Reduces intermediate memory requirements for large datasets |
-| Numerical stability | Uses logarithmic normalisation and higher-precision numerical safeguards |
-| Automated verification | Includes regression tests, numerical audits and empirical benchmarks |
+- $N$ denote the number of observations.
+- $K$ denote the number of candidate histories.
+- $D$ denote the number of measurement features.
+- $B$ denote the inference batch size.
 
-## Public Python Interface
-
-All principal public functions are available through
-the `rbia` package.
-
-```python
-from rbia import (
-    ImprintModel,
-    equivalent_histories,
-    exponential_means,
-    prior_sensitivity,
-    simulate,
-)
-```
-
-| Function or Method | Purpose |
-|---|---|
-| `exponential_means()` | Construct expected historical feature values |
-| `ImprintModel()` | Define the Bayesian historical inference model |
-| `predict_proba()` | Calculate historical posterior probabilities |
-| `iter_predict_proba()` | Generate posterior probabilities in batches |
-| `equivalent_histories()` | Detect exact observational equivalence |
-| `prior_sensitivity()` | Evaluate sensitivity to alternative prior assumptions |
-| `simulate()` | Generate synthetic observations and historical labels |
-
-Detailed parameters, return values and numerical constraints
-are provided in the [Public API documentation](docs/api.md).
-
-## Scope and Modelling Assumptions
-
-The current implementation supports:
-
-- Finite candidate-history models with specified baselines,
-  event signatures, strengths, decay rates and candidate ages.
-- Optional co-occurring events represented through multiple
-  active signatures.
-- Shared, conditionally independent Gaussian measurement errors
-  with specified standard deviations.
-- Missing feature values represented by `np.nan`.
-- Bounded intermediate memory through row batching.
-- Exact observational equivalence checks.
-- Prior sensitivity analysis.
-- Reproducible synthetic simulation.
-
-High-precision model construction and exact-rational posterior
-fallbacks prioritise numerical accuracy over throughput in
-selected extreme numerical conditions.
-
-The large-data benchmark measures ordinary-scale inference
-rather than the performance of these numerical fallbacks.
-
-The current public inference model does not automatically
-discover unknown events, learn signatures, estimate unknown
-decay rates, infer continuous event times or establish
-causality.
-
-Full covariance posterior inference remains under development.
-
-A candidate age represents a historical hypothesis rather
-than an observed timestamp.
-
-If different histories produce identical observable
-probability distributions, the available measurements cannot
-distinguish them under the specified model.
-
-An unlisted historical hypothesis cannot be recovered
-directly by the current finite model.
-
-The initial external empirical audit evaluates classification
-with known candidate classes and identifies substantial
-probability miscalibration in some settings involving
-correlated measurements.
-
-The current implementation is not externally calibrated
-for real-world or high-stakes decision-making.
-
-## Mathematical Foundations
-
-RBIA is formulated as a finite Bayesian inverse problem
-over explicitly defined historical hypotheses, incorporating
-exponential imprint dynamics, multivariate Gaussian
-observation models and probabilistic historical reconstruction.
-
-The central historical forward operator is
+Ordinary Gaussian posterior computation has worst-case arithmetic
+complexity:
 
 $$
-m_{hj}
-=
-b_j+
-\sum_{e=1}^{E}
-s_{he}a_{ej}\exp(-\lambda_e t_{he}).
+O(NKD).
 $$
 
-The corresponding Bayesian posterior is
+The ordinary inference working memory is approximately:
 
 $$
-P(H=h\mid X=x)
-=
-\frac{\pi_h L_h(x)}
-{\sum_{g=1}^{K}\pi_g L_g(x)}.
+O(BD+BK),
 $$
 
-The complete mathematical documentation establishes the
-formal definitions, assumptions, derivations, propositions,
-theorems, proofs, corollaries and numerical transformations
-underlying the framework.
+excluding model storage, input conversion and the complete output
+matrix allocated by `predict_proba()`.
 
-[**Explore the Complete Mathematical Foundations**](docs/theory.md)
+The exact-rational fallback has additional arithmetic and storage
+costs that depend on the numerical inputs.
 
-[**Explore the Mathematical Proof Library**](docs/proofs/README.md)
+The forward operator requires approximately $O(KED)$ arithmetic
+operations, with additional costs for high-precision exponentials
+and adaptive Decimal arithmetic.
 
-The mathematical documentation distinguishes implemented
-functionality, theoretical consequences and proposed
-extensions.
+Candidate history grids may grow combinatorially as additional
+historical events and candidate ages are introduced.
 
-Established mathematical identities are not presented as
-original mathematical theorems of RBIA.
+---
 
-## Verification and Empirical Evaluation
+## Verification and Validation
 
-The repository contains automated software tests,
-high-precision numerical audits, synthetic recovery
-experiments, empirical comparisons and scalability benchmarks.
+RBIA includes automated regression testing, independent numerical
+reference comparisons, synthetic recovery experiments, external
+empirical benchmarks and package validation.
 
-### Recorded Verification Results
+### Current Development Verification
 
-The documented v0.1.3 verification baseline includes:
+The GitHub Actions run associated with commit `86b07c0`, recorded
+on 8 December 2026, produced the following results:
+
+| Verification procedure | Recorded result |
+|---|---:|
+| Automated regression tests | 296 passed |
+| Measured statements covered | 489 / 490 |
+| Measured branches covered | 190 / 192 |
+| Combined coverage | 99% |
+| Python versions tested | 3.10, 3.11, 3.12, 3.13 |
+| Ruff static analysis | Passed |
+| Source distribution build | Passed |
+| Python wheel build | Passed |
+| Twine package validation | Passed |
+| Installed-wheel regression tests | 296 passed |
+
+[View the recorded GitHub Actions run](https://github.com/hte-1313/reverse-bayesian-imprinting-analysis/actions/runs/48162163240).
+
+These figures describe a specific verified development commit.
+They are not dynamically updated test totals or a guarantee that
+future revisions will retain identical coverage.
+
+### Historical Numerical Verification Baseline
+
+The earlier v0.1.3 verification baseline includes:
 
 | Verification procedure | Recorded result |
 |---|---:|
@@ -371,64 +936,205 @@ The documented v0.1.3 verification baseline includes:
 | External posterior reference comparisons | 28,452 rows |
 | Maximum recorded posterior discrepancy | 4.22e-15 |
 
-These figures describe the recorded v0.1.3 verification
-baseline rather than dynamically updated test totals.
+These historical results are retained for reproducibility and
+should not be confused with the current expanded test suite.
 
-Successful computational verification does not independently
-establish the empirical validity of the statistical model.
-
-See the [Verification Report](docs/verification.md)
-for methodology, numerical environments and limitations.
+See the [Verification Report](docs/verification.md) for the recorded
+methodology and numerical limitations.
 
 ### External Empirical Evaluation
 
-RBIA has been evaluated on public datasets involving
-wine classification, diagnostic classification and
-historical survey responses.
+RBIA has been evaluated using public datasets involving wine
+classification, diagnostic classification and historical survey
+responses.
 
-The existing evaluation identifies both useful classification
-performance and limitations in probability estimation.
+The recorded complete-data classification results include:
 
-No general superiority over established statistical methods
-is claimed.
+| Dataset | RBIA accuracy | Logistic regression accuracy |
+|---|---:|---:|
+| Wine | 96.07% | 98.31% |
+| Breast cancer | 94.20% | 97.89% |
+| Fair survey | 69.82% | 72.09% |
 
-See the [External Empirical Audit](docs/empirical.md)
-and [Recorded Empirical Results](benchmarks/empirical_results.json).
+The empirical audit also evaluates artificially missing observations,
+prior-only baselines, probabilistic scoring and independent Gaussian
+posterior reference calculations.
 
-## Reproducing Examples and Benchmarks
+On the wine dataset with 50% artificially missing measurements,
+RBIA achieved 90.45% accuracy compared with 84.83% for logistic
+regression under the recorded evaluation protocol.
 
-Run the standalone synthetic recovery example:
+These results are dataset-specific.
+
+The existing evaluation identifies substantial probability
+miscalibration in some settings involving correlated measurements.
+
+The benchmarks do not establish general superiority over existing
+statistical methods and do not independently validate historical
+event-age reconstruction.
+
+- [External Empirical Audit](docs/empirical.md)
+- [Recorded Empirical Results](benchmarks/empirical_results.json)
+
+Successful computational verification does not independently
+establish scientific or empirical validity.
+
+---
+
+## Potential Applications
+
+RBIA is intended for investigation of inverse problems involving
+historical signatures and incomplete present-day measurements.
+
+Potential research applications include:
+
+| Domain | Illustrative inverse problem |
+|---|---|
+| Engineering | Reconstruction of candidate equipment usage histories |
+| Reliability science | Inference concerning historical degradation conditions |
+| Environmental modelling | Comparison of candidate past exposure scenarios |
+| Materials science | Inference concerning candidate historical treatments |
+| Computational biology | Investigation of persistent historical biological signatures |
+| Archaeological modelling | Comparison of specified historical process hypotheses |
+| Scientific simulation | Investigation of inverse-problem identifiability |
+| Statistical research | Evaluation of uncertainty in finite historical inference |
+
+These are prospective research applications, not claims of validated
+domain-specific performance.
+
+Each application requires independent assessment of the observation
+model, historical signatures, decay dynamics and measurement noise.
+
+---
+
+## Scope and Limitations
+
+The current implementation supports finite, explicitly specified
+historical hypothesis spaces.
+
+It does not currently:
+
+- Discover unknown historical events automatically.
+- Learn unknown event signatures.
+- Estimate unknown decay rates automatically.
+- Infer continuous event ages.
+- Estimate unknown event strengths automatically.
+- Implement full covariance Bayesian posterior inference.
+- Establish causal relationships.
+- Incorporate full parameter uncertainty into posterior inference.
+- Guarantee correct inference under model misspecification.
+- Recover hypotheses absent from the supplied candidate space.
+
+### Observation Assumptions
+
+The current likelihood assumes conditionally independent Gaussian
+measurement errors with shared feature-specific standard deviations.
+
+Correlated measurements may result in redundant evidence and
+overconfident posterior probabilities.
+
+### Historical Identifiability
+
+Different historical processes can produce identical expected
+observable signatures.
+
+No statistical inference algorithm can distinguish observationally
+equivalent histories using those measurements alone under the
+specified model.
+
+### Missingness
+
+Missing observations are represented by `np.nan`.
+
+Marginalisation is appropriate when the missingness mechanism
+can be ignored under the specified observation model.
+
+Informative missingness may require a separate statistical model.
+
+### Scientific Interpretation
+
+All historical probabilities are conditional on the supplied:
+
+- Candidate hypothesis space.
+- Prior distribution.
+- Forward operator.
+- Event signatures and attenuation parameters.
+- Observation likelihood.
+- Measurement uncertainty.
+
+Temperature scaling, entropy and credible sets do not independently
+establish historical correctness.
+
+RBIA has not been independently validated for high-stakes
+decision-making, clinical diagnosis or other safety-critical use.
+
+---
+
+## Reproducibility
+
+### Run Automated Tests
+
+```bash
+python -m pip install -e '.[dev,audit]'
+ruff check .
+python -m pytest --cov=rbia --cov-branch --cov-report=term-missing
+```
+
+### Run Synthetic Recovery
 
 ```bash
 python examples/synthetic_recovery.py
 ```
 
-Run the scalability benchmark:
+### Run Scalability Benchmark
 
 ```bash
 python benchmarks/scalability.py --rows 1000000 --batch-size 4096
 ```
 
-To reproduce the optional high-precision numerical audit:
+### Run High-Precision Numerical Audit
 
 ```bash
 python -m pip install '.[audit]'
 python benchmarks/numerical_audit.py
 ```
 
-To reproduce the external empirical benchmark:
+### Run External Empirical Evaluation
 
 ```bash
 python -m pip install '.[empirical]'
 python benchmarks/empirical_audit.py
 ```
 
-Benchmark results depend on the numerical environment,
-software versions, hardware and experimental configuration.
+### Build the Python Package
+
+```bash
+python -m pip install build twine
+python -m build
+python -m twine check dist/*
+```
+
+For reproducible computational research, record:
+
+- Exact repository commit or software release.
+- Python and NumPy versions.
+- Optional dependency versions.
+- Operating system and hardware.
+- Random seeds.
+- Input data and preprocessing procedures.
+- Historical model parameters.
+- Prior probabilities.
+- Measurement uncertainty.
+- Benchmark configuration.
+
+Execution time, memory consumption and stochastic simulation results
+may vary across numerical environments.
+
+---
 
 ## Documentation
 
-### Mathematical and Technical Documentation
+### Mathematical Foundations
 
 - [Mathematical Foundations](docs/theory.md)
 - [Mathematical Proof Library](docs/proofs/README.md)
@@ -443,7 +1149,7 @@ software versions, hardware and experimental configuration.
 - [External Empirical Audit](docs/empirical.md)
 - [Recorded Empirical Results](benchmarks/empirical_results.json)
 
-### Development and Contribution
+### Development and Governance
 
 - [Research and Development Roadmap](ROADMAP.md)
 - [Contribution Guidelines](CONTRIBUTING.md)
@@ -451,61 +1157,98 @@ software versions, hardware and experimental configuration.
 - [Changelog](CHANGELOG.md)
 - [Security Policy](SECURITY.md)
 
-## Research Status
+---
 
-RBIA is an early-stage research-software implementation
-of a finite Bayesian inverse problem.
+## Research Roadmap
 
-Its development prioritises mathematical correctness,
-numerical reliability, statistical calibration,
-reproducibility and transparent scientific evaluation.
+RBIA remains under active research and development.
 
-Before application to real-world historical reconstruction,
-event signatures, attenuation mechanisms and measurement
-uncertainty should be calibrated using independent
-historical or experimental evidence.
-
-Model misspecification, identifiability constraints and
-sensitivity to assumptions should be explicitly evaluated.
-
-Current research and development objectives include:
+Future development objectives include:
 
 - Covariance-aware Gaussian inference.
-- Improved probability calibration.
+- Independent predictive calibration assessment.
 - Feature-specific attenuation mechanisms.
+- Generalised historical imprint functions.
 - Continuous historical parameter estimation.
 - Hierarchical Bayesian parameter learning.
-- Model adequacy and robustness diagnostics.
-- Independent experimental validation.
+- Model adequacy and misspecification diagnostics.
+- Practical identifiability assessment.
+- Independent historical reconstruction experiments.
+- Comparative statistical benchmarking.
+- Cross-platform computational verification.
+- Stable and reproducible software releases.
 
-These are planned research directions rather than claims
-of currently implemented functionality.
+These are planned research directions rather than claims of
+currently implemented functionality or guaranteed future outcomes.
 
-Further details are provided in the
-[Research and Development Roadmap](ROADMAP.md).
+Development prioritises:
+
+1. Mathematical correctness.
+2. Numerical reliability.
+3. Statistical validity.
+4. Computational efficiency.
+5. Reproducibility.
+6. Transparent reporting of limitations.
+7. Maintainability and usability.
+
+See the [Research Roadmap](ROADMAP.md).
+
+---
 
 ## Citation
 
-If using RBIA in academic research or computational
-experiments, please cite the exact software version
-or repository commit used.
+If RBIA is used in academic research, scientific publications
+or computational experiments, please cite the exact software
+version or repository commit used.
 
-Software citation metadata is available in
-[CITATION.cff](CITATION.cff).
+Citation metadata is provided in:
+
+[CITATION.cff](CITATION.cff)
+
+Repository:
+
+https://github.com/hte-1313/reverse-bayesian-imprinting-analysis
+
+A formal software citation should identify the authors, software
+version, release year and permanent identifier when available.
+
+---
 
 ## Contributions
 
-Contributions involving mathematical corrections,
-numerical verification, statistical methodology,
-software improvements and reproducible experiments
-are welcome.
+Contributions are welcome in the areas of:
+
+- Mathematical verification.
+- Numerical analysis.
+- Statistical methodology.
+- Computational optimisation.
+- Independent empirical evaluation.
+- Software engineering.
+- Scientific documentation.
+- Reproducible benchmark development.
+
+Contributions should preserve numerical reliability, explicitly
+document statistical assumptions and include appropriate tests.
 
 Please consult the [Contribution Guidelines](CONTRIBUTING.md)
 before submitting changes.
 
+Report software defects through the repository issue tracker.
+
+For security-related concerns, see the [Security Policy](SECURITY.md).
+
+---
+
 ## Licence
 
-Reverse Bayesian Imprinting Analysis is distributed
-under the BSD 3-Clause licence.
+Reverse Bayesian Imprinting Analysis is distributed under the
+BSD 3-Clause licence.
 
 See [LICENSE](LICENSE) for the complete licence terms.
+
+---
+
+**Reverse Bayesian Imprinting Analysis (RBIA)**
+
+Mathematical modelling. Bayesian inference. Numerical reliability.
+Statistical uncertainty. Reproducible scientific computation.
