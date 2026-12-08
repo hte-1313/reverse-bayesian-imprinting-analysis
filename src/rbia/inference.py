@@ -231,6 +231,18 @@ class ImprintModel:
             scores[:, supported[0]] = 1.0
             return scores
 
+        # Without informative measurements, every supported history
+        # has the same likelihood. Normalise the prior once per batch.
+        if not np.any(observed):
+            weights = self._log_prior - np.max(self._log_prior)
+
+            with np.errstate(under="ignore"):
+                np.exp(weights, out=weights)
+                weights /= weights.sum()
+
+            scores[:] = weights
+            return scores
+
         # Evaluate Gaussian log-likelihoods using vectorised arithmetic.
         # Shared normalisation constants are omitted because they cancel
         # when posterior probabilities are normalised across histories.
