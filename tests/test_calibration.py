@@ -4,12 +4,11 @@ import pytest
 
 from rbia.calibration import fit_temperature, temperature_scale
 
+
 def test_known_temperature():
     p = np.tile([0.9, 0.1], (4, 1))
     y = [0, 0, 0, 1]
-
     assert fit_temperature(p, y) == pytest.approx(2.0)
-
     np.testing.assert_allclose(
         temperature_scale(p, 2),
         np.tile([0.75, 0.25], (4, 1)),
