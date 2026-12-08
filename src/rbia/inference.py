@@ -103,8 +103,9 @@ class ImprintModel:
         self._log_prior = log_prior(prior, histories)
         self._names = labels
 
-        # Exclude zero-prior histories from likelihood comparisons.
-        supported = np.flatnonzero(np.isfinite(self._log_prior))
+        # Cache nonzero-prior history indices for reuse in every batch.
+        self._supported = np.flatnonzero(np.isfinite(self._log_prior))
+        supported = self._supported
 
         # Features with identical expected values across all supported
         # histories cannot distinguish between those histories.
@@ -209,7 +210,7 @@ class ImprintModel:
         # from the likelihood under the independent Gaussian model.
         observed = ~np.isnan(x) & self._informative
 
-        supported = np.flatnonzero(np.isfinite(self._log_prior))
+        supported = self._supported
         scores = np.full((len(x), len(self._names)), -np.inf)
 
         # A single supported hypothesis necessarily receives
