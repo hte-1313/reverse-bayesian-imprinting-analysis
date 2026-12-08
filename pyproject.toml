@@ -1,3 +1,4 @@
+
 [build-system]
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
@@ -11,13 +12,43 @@ requires-python = ">=3.10"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 dependencies = ["numpy>=1.26"]
-keywords = ["bayesian", "inverse-problems", "historical-inference", "statistics"]
+
+keywords = [
+    "bayesian-inference",
+    "inverse-problems",
+    "historical-inference",
+    "statistics",
+    "scientific-computing",
+    "mathematical-modelling",
+    "numerical-analysis",
+    "uncertainty-quantification",
+    "probabilistic-modelling",
+    "research-software",
+]
+
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering",
     "Topic :: Scientific/Engineering :: Mathematics",
+    "Topic :: Software Development :: Libraries :: Python Modules",
 ]
+
+[project.urls]
+Homepage = "https://github.com/hte-1313/reverse-bayesian-imprinting-analysis"
+Repository = "https://github.com/hte-1313/reverse-bayesian-imprinting-analysis"
+Documentation = "https://github.com/hte-1313/reverse-bayesian-imprinting-analysis/tree/main/docs"
+Issues = "https://github.com/hte-1313/reverse-bayesian-imprinting-analysis/issues"
+Changelog = "https://github.com/hte-1313/reverse-bayesian-imprinting-analysis/blob/main/CHANGELOG.md"
+Roadmap = "https://github.com/hte-1313/reverse-bayesian-imprinting-analysis/blob/main/ROADMAP.md"
+Mathematics = "https://github.com/hte-1313/reverse-bayesian-imprinting-analysis/blob/main/docs/theory.md"
 
 [project.optional-dependencies]
 audit = ["mpmath>=1.3"]
