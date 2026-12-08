@@ -6,11 +6,13 @@ historical hypotheses using cross-sectional and incomplete observations.
 
 The public interface provides historical imprint modelling, Bayesian
 posterior inference, statistical diagnostics, uncertainty analysis,
-bootstrap evaluation, probability calibration and synthetic data generation.
+bootstrap evaluation, probability calibration, credible sets
+and synthetic data generation.
 """
 
 from .bootstrap import bootstrap_brier_score
 from .calibration import fit_temperature, temperature_scale
+from .credible import posterior_credible_set
 from .diagnostics import equivalent_histories, prior_sensitivity
 from .inference import ImprintModel
 from .models import exponential_means
@@ -23,6 +25,7 @@ __all__ = [
     "equivalent_histories",
     "exponential_means",
     "fit_temperature",
+    "posterior_credible_set",
     "posterior_entropy",
     "prior_sensitivity",
     "simulate",
