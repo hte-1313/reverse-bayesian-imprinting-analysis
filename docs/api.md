@@ -50,6 +50,78 @@ Returns `(N,)` total variation distances between posteriors calculated using the
 
 Returns `(data, labels)` with shapes `(n, D)` and `(n,)`. Labels are zero-based candidate indices sampled from the model prior. Gaussian noise is independent across rows and features. Each value is independently set to NaN with probability `missing_rate`. The size and optional seed must be nonnegative integers. Rate must lie in [0, 1]. Sampling uses the float64 prior, so probabilities below the representable or RNG resolution limits will effectively never be sampled. Reproducibility is expected within compatible NumPy versions and the same input parameters, not guaranteed across all versions.
 
+
+## `posterior_entropy(probabilities)`
+
+Calculates the Shannon entropy of each historical posterior
+probability distribution using natural logarithms.
+
+$$
+S(p)=-\sum_{h=1}^{K}p_h\log(p_h)
+$$
+
+Zero probabilities contribute zero to the entropy.
+
+For an exactly normalised probability distribution over K
+candidate histories,
+
+$$
+0\leq S(p)\leq\log(K).
+$$
+
+The lower bound corresponds to a probability distribution
+concentrated entirely on one history.
+
+The upper bound corresponds to a uniform distribution
+over all candidate histories.
+
+### Parameters
+
+- `probabilities`: numerical array of shape `(N, K)`.
+- Each probability must lie between zero and one.
+- Each row must sum to one within an absolute tolerance
+  of 1e-12.
+- At least one candidate history is required.
+- Empty observation arrays are permitted.
+
+### Returns
+
+A float64 array of shape `(N,)` containing one entropy
+value per observation, measured in nats.
+
+### Example
+
+```python
+from rbia import posterior_entropy
+
+posterior = model.predict_proba(observations)
+entropy = posterior_entropy(posterior)
+
+print(entropy)
+```
+
+### Interpretation and Limitations
+
+Lower entropy indicates greater concentration of posterior
+probability among the supplied candidate histories.
+
+Higher entropy indicates greater uncertainty within the
+specified historical hypothesis space.
+
+Entropy does not independently establish statistical
+calibration, empirical validity or historical correctness.
+
+A low-entropy posterior may still be incorrect when the
+forward model is misspecified or the actual history is
+absent from the candidate hypothesis space.
+
+The function does not modify or renormalise its input.
+Full-precision posterior probabilities should be supplied.
+
+Computational complexity is O(NK). Large posterior
+matrices can be analysed in batches.
+
+
 ## Errors and limitations
 
 Shape and invalid-value failures ordinarily raise `ValueError`; nonrepresentable numerical results may raise `FloatingPointError` or an underlying conversion error. Ordinary likelihoods use vectorised float64 arithmetic. Large or nonfinite squared distances trigger exact rational evaluation of likelihood contrasts before log-space normalisation. The final probabilities still have float64 resolution. Extreme rows can be much slower than ordinary rows, particularly with many features. Rescale where physically appropriate and verify sensitive conclusions independently. Use known noise and independently established signatures; do not interpret probabilities as unconditional probabilities of real history or use unvalidated outputs for high-stakes decisions.
