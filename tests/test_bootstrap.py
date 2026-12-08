@@ -4,7 +4,6 @@ import pytest
 
 from rbia import bootstrap_brier_score
 
-
 P = np.array([[0.8, 0.2], [0.4, 0.6], [0.7, 0.3]])
 Y = np.array([0, 1, 1])
 
