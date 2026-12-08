@@ -199,7 +199,8 @@ class ImprintModel:
         Gaussian likelihood and the prior probability of each history.
 
         Calculations are performed primarily in logarithmic space
-        to minimise numerical overflow and underflow.
+        to minimise numerical overflow and underflow. Reusable working
+        arrays reduce temporary memory allocations.
         """
 
         x = real(data, "data", missing=True)
@@ -221,15 +222,19 @@ class ImprintModel:
         # Evaluate Gaussian log-likelihoods using vectorised arithmetic.
         # Shared normalisation constants are omitted because they cancel
         # when posterior probabilities are normalised across histories.
+        # Allocate one residual buffer per batch. Entries excluded by
+        # the observation mask remain zero for every candidate history.
+        residual = np.zeros_like(x)
+
         with np.errstate(all="ignore"):
             for index in supported:
-                residual = np.subtract(
-                    x, self._means[index], out=np.zeros_like(x), where=observed
-                ) / self._noise
-
-                scores[:, index] = -0.5 * np.sum(
-                    residual * residual, axis=1
+                np.subtract(
+                    x, self._means[index], out=residual, where=observed
                 )
+                np.divide(residual, self._noise, out=residual)
+                np.square(residual, out=residual)
+
+                scores[:, index] = -0.5 * np.sum(residual, axis=1)
 
         # Identify extreme or nonfinite likelihood calculations
         # requiring the exact rational arithmetic fallback.
@@ -256,10 +261,11 @@ class ImprintModel:
 
             # Convert posterior log-weights into probabilities and
             # normalise each observation across candidate histories.
-            probabilities = np.exp(scores)
-            probabilities /= probabilities.sum(axis=1, keepdims=True)
+            # Reuse the score matrix for posterior probabilities.
+            np.exp(scores, out=scores)
+            scores /= scores.sum(axis=1, keepdims=True)
 
-        return probabilities
+        return scores
 
     def iter_predict_proba(
         self, data: ArrayLike, *, batch_size: int = 4096
