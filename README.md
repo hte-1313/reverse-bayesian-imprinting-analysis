@@ -110,6 +110,7 @@ space rather than automatically discovering unknown historical events.
 | Probability calibration | Supports predictive temperature scaling |
 | Bootstrap evaluation | Estimates approximate confidence intervals for predictive Brier scores |
 | Paired model comparison | Supports paired bootstrap comparisons of predictive performance |
+| Vectorised bootstrap resampling | Processes multiple bootstrap replicates in bounded NumPy batches |
 | Synthetic simulation | Generates reproducible observations and corresponding historical labels |
 | Batched inference | Supports bounded intermediate memory during large-scale computation |
 | High-precision arithmetic | Protects selected numerically difficult forward calculations |
@@ -523,6 +524,61 @@ It should not be applied directly to clustered data, repeated
 measurements or pooled cross-validation predictions as a general
 out-of-sample performance interval.
 
+### Bounded Vectorised Bootstrap Resampling
+
+The bootstrap implementation precomputes the loss of each held-out
+observation. For a single model, define the per-observation loss as
+
+$$
+L_i=\sum_{h=1}^{K}\left(p_{ih}-\mathbf{1}\{y_i=h\}\right)^2.
+$$
+
+For paired comparisons, $L_i$ is instead the difference between
+primary and reference losses on the same observation.
+
+For each replicate $r$, independently sample $N$ indices with
+replacement from $\{1,\ldots,N\}$ and compute
+
+$$
+B_r=\frac{1}{N}\sum_{j=1}^{N}L_{I_{rj}}.
+$$
+
+Rather than evaluating one replicate per Python iteration, RBIA
+constructs batches of sampled indices and evaluates their mean losses
+simultaneously using NumPy. The percentile interval is calculated from
+all replicate means. The point estimate remains the mean of the
+original per-observation losses, not the mean of the bootstrap draws.
+
+For $R$ requested replicates, the nominal internal batch size is
+
+$$
+B_{\mathrm{boot}}=\max\left(1,\left\lfloor\frac{131072}{N}\right\rfloor\right).
+$$
+
+The final batch may contain fewer replicates. For datasets larger
+than 131,072 observations, the implementation processes one replicate
+at a time. The threshold limits the number of sampled indices per
+batch for smaller datasets; it is not a strict memory limit for all
+input sizes.
+
+The resampling stage still requires $O(RN)$ arithmetic work, but
+reduces Python loop overhead. Temporary index and gathered-loss
+arrays use $O(N\min(R,B_{\mathrm{boot}}))$ storage; the replicate
+means require $O(R)$ storage. This excludes the input predictions,
+per-observation loss construction and percentile calculation workspace.
+
+The statistical estimator, paired resampling procedure, confidence
+interval definition and public function signature are unchanged.
+A fixed seed supports reproducibility within a fixed numerical
+environment. Bit-for-bit equality across NumPy versions or platforms
+is not guaranteed.
+
+The optimisation trades additional temporary memory for reduced
+runtime on small and medium datasets. Large datasets may receive
+little or no speed improvement. It does not improve the statistical
+validity of the bootstrap interval or the accuracy of the historical
+inference model.
+
 ---
 
 ## Mathematical Foundations
@@ -744,7 +800,7 @@ flowchart TD
 | `uncertainty.py` | Posterior entropy |
 | `credible.py` | Posterior credible-set construction |
 | `calibration.py` | Predictive temperature scaling |
-| `bootstrap.py` | Bootstrap performance evaluation |
+| `bootstrap.py` | Brier-score evaluation and bounded vectorised bootstrap resampling |
 | `simulation.py` | Synthetic data generation |
 
 The inference engine remains separate from predictive calibration
@@ -779,6 +835,7 @@ The current implementation incorporates:
 - Bounded temporary caches.
 - Early return for entirely uninformative observation batches.
 - Batched posterior computation.
+- Bounded vectorised bootstrap resampling for predictive evaluation.
 
 ### Adaptive Forward-Model Arithmetic
 
@@ -830,6 +887,16 @@ conditions.
 
 Extreme numerical workloads may be substantially slower than
 ordinary-scale inference.
+
+### Bootstrap Computational Efficiency
+
+Bootstrap resampling evaluates multiple replicate means in a single
+NumPy operation when the observation count permits. The nominal
+sampled-index budget is 131,072 per batch, with at least one complete
+replicate processed at a time. This improves computational throughput
+without changing the Bayesian inference engine or the bootstrap
+estimator. See [Bounded Vectorised Bootstrap Resampling](#bounded-vectorised-bootstrap-resampling)
+for the mathematical formulation and memory trade-offs.
 
 ---
 
@@ -900,14 +967,16 @@ empirical benchmarks and package validation.
 
 ### Current Development Verification
 
-The GitHub Actions run associated with commit `86b07c0`, recorded
-on 8 December 2026, produced the following results:
+The GitHub Actions run associated with commit `0df9665`, recorded
+on 10 December 2026 after the bootstrap optimisation, produced
+the following results (coverage figures from the Python 3.13 job):
 
 | Verification procedure | Recorded result |
 |---|---:|
 | Automated regression tests | 296 passed |
-| Measured statements covered | 489 / 490 |
-| Measured branches covered | 190 / 192 |
+| Measured statements covered | 493 / 494 |
+| Total measured branches | 192 |
+| Partial branches (coverage report) | 2 |
 | Combined coverage | 99% |
 | Python versions tested | 3.10, 3.11, 3.12, 3.13 |
 | Ruff static analysis | Passed |
@@ -916,11 +985,39 @@ on 8 December 2026, produced the following results:
 | Twine package validation | Passed |
 | Installed-wheel regression tests | 296 passed |
 
-[View the recorded GitHub Actions run](https://github.com/hte-1313/reverse-bayesian-imprinting-analysis/actions/runs/48162163240).
+[View the recorded GitHub Actions run](https://github.com/hte-1313/reverse-bayesian-imprinting-analysis/actions/runs/48565432714).
 
 These figures describe a specific verified development commit.
 They are not dynamically updated test totals or a guarantee that
 future revisions will retain identical coverage.
+
+### Bootstrap Resampling Performance
+
+A local timing experiment compared the original per-replicate loop
+with the bounded vectorised resampling kernel. Both implementations
+used identical precomputed synthetic losses and random seeds.
+
+| Observations | Resamples | Original loop | Batched kernel | Speedup |
+|---:|---:|---:|---:|---:|
+| 100 | 5,000 | 34.751 ms | 2.415 ms | 14.39x |
+| 1,000 | 5,000 | 61.346 ms | 23.063 ms | 2.66x |
+| 10,000 | 5,000 | 267.739 ms | 189.754 ms | 1.41x |
+| 140,000 | 100 | 59.051 ms | 65.032 ms | 0.91x |
+
+Timings are medians of three runs for each implementation on Linux
+x86-64 with an AMD EPYC 9V74 processor, Python 3.13.5 and NumPy 2.3.5.
+The synthetic loss vectors were generated using
+`np.random.default_rng(9).uniform(0, 2, N)`; both resampling kernels
+used `np.random.default_rng(42)`. All four tested workloads produced
+exactly identical replicate means in this environment.
+
+The benchmark measures the resampling kernel, including random index
+generation, allocation and mean calculation. It excludes probability
+validation, per-observation loss construction and percentile interval
+calculation. It is not an end-to-end bootstrap or inference benchmark.
+The large-input result demonstrates that batching does not guarantee
+a speedup. These local measurements are hardware- and environment-specific,
+not an independent performance certification.
 
 ### Historical Numerical Verification Baseline
 
@@ -1079,6 +1176,15 @@ python -m pip install -e '.[dev,audit]'
 ruff check .
 python -m pytest --cov=rbia --cov-branch --cov-report=term-missing
 ```
+
+### Run Bootstrap Regression Tests
+
+```bash
+python -m pytest tests/test_bootstrap.py -q
+```
+
+These tests exercise the public bootstrap interface. For complete
+verification, run the full regression suite as described above.
 
 ### Run Synthetic Recovery
 
