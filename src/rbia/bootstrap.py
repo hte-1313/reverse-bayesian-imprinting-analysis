@@ -6,6 +6,8 @@ from numpy.typing import ArrayLike, NDArray
 
 from ._validation import FloatArray, integer, numeric, real
 
+_MAX_BATCH_DRAWS = 131072
+
 
 def _probabilities(value: ArrayLike, name: str) -> FloatArray:
     p = real(value, name)
@@ -66,7 +68,6 @@ def bootstrap_brier_score(
         raise ValueError("labels must be valid column indices")
 
     y = y.astype(np.intp, copy=False)
-
     count = integer(n_resamples, "n_resamples", 2)
     level = real(confidence, "confidence")
 
@@ -90,15 +91,15 @@ def bootstrap_brier_score(
             losses -= _brier_rows(q, y)
 
         draws = np.empty(count)
+        n = len(losses)
+        batch = max(1, _MAX_BATCH_DRAWS // n)
 
-        for i in range(count):
-            indices = rng.integers(0, len(p), size=len(p))
-            draws[i] = losses[indices].mean()
+        for start in range(0, count, batch):
+            stop = min(start + batch, count)
+            indices = rng.integers(0, n, size=(stop - start, n))
+            draws[start:stop] = losses[indices].mean(axis=1)
 
         tail = (1.0 - float(level)) / 2.0
-
-        lower, upper = np.quantile(
-            draws, [tail, 1.0 - tail]
-        )
+        lower, upper = np.quantile(draws, [tail, 1.0 - tail])
 
         return float(losses.mean()), float(lower), float(upper)
