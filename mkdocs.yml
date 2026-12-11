@@ -1,0 +1,153 @@
+
+site_name: Reverse Bayesian Imprinting Analysis
+site_description: >
+  Scientific Python framework for Bayesian historical inference,
+  mathematical inverse problems and uncertainty quantification.
+
+site_url: https://hte-1313.github.io/reverse-bayesian-imprinting-analysis/
+
+repo_name: hte-1313/reverse-bayesian-imprinting-analysis
+repo_url: https://github.com/hte-1313/reverse-bayesian-imprinting-analysis
+edit_uri: edit/main/docs/
+
+docs_dir: docs
+site_dir: site
+
+theme:
+  name: material
+  language: en
+
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+
+    - scheme: slate
+      primary: indigo
+      accent: cyan
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+  font:
+    text: Inter
+    code: Roboto Mono
+
+  icon:
+    logo: material/sigma
+    repo: fontawesome/brands/github
+
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - navigation.footer
+    - navigation.tracking
+    - navigation.indexes
+    - search.highlight
+    - search.suggest
+    - search.share
+    - content.code.copy
+    - content.code.annotate
+    - content.action.edit
+    - toc.follow
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - footnotes
+  - def_list
+
+  - toc:
+      permalink: true
+
+  - pymdownx.arithmatex:
+      generic: true
+
+  - pymdownx.details
+
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+        - name: math
+          class: arithmatex
+          format: !!python/name:pymdownx.arithmatex.arithmatex_fenced_format
+
+  - pymdownx.tabbed:
+      alternate_style: true
+
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js
+
+nav:
+  - Home: index.md
+
+  - Getting Started:
+      - Installation: installation.md
+      - Quick Start: quickstart.md
+
+  - Mathematics:
+      - Mathematical Foundations: theory.md
+      - Original Foundations: theory_original.md
+      - Formal Derivations:
+          - Historical Inverse Problem: 01-inverse-problem.md
+          - Exponential Dynamics: 02-exponential-dynamics.md
+          - Historical Forward Operator: 03-forward-operator.md
+          - Linear Algebra: 04-linear-algebra.md
+          - Gaussian Likelihood: 05-gaussian-likelihood.md
+          - Bayesian Inference: 06-bayes.md
+          - Decision Theory: 07-decision-theory.md
+          - Missing Data: 08-missing-data.md
+          - Identifiability: 09-identifiability.md
+          - Statistical Distinguishability: 10-distinguishability.md
+          - Prior Sensitivity: 11-prior-sensitivity.md
+          - Information Theory: 12-information.md
+          - Statistical Simulation: 13-simulation.md
+          - Logarithmic Arithmetic: 14-log-space.md
+          - Numerical Analysis: 15-numerical-analysis.md
+          - Computational Complexity: 16-complexity.md
+          - Mathematical Extensions: 17-extensions.md
+
+  - API Reference: api.md
+
+  - Verification:
+      - Numerical Verification: verification.md
+      - Empirical Evaluation: empirical.md
+
+  - Development:
+      - Release Preparation: release.md
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/hte-1313/reverse-bayesian-imprinting-analysis
+      name: RBIA on GitHub
+
+copyright: >
+  Reverse Bayesian Imprinting Analysis (RBIA).
+  Distributed under the BSD 3-Clause licence.
