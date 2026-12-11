@@ -1,4 +1,3 @@
-
 # Reverse Bayesian Imprinting Analysis (RBIA)
 
 [![CI](https://github.com/hte-1313/reverse-bayesian-imprinting-analysis/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hte-1313/reverse-bayesian-imprinting-analysis/actions/workflows/ci.yml)
@@ -286,9 +285,9 @@ uncertainty within the specified historical hypothesis space.
 Shannon entropy measures the concentration of a posterior probability
 distribution:
 
-$$
+```math
 S(p)=-\sum_{h=1}^{K}p_h\log(p_h).
-$$
+```
 
 ```python
 from rbia import posterior_entropy
@@ -348,12 +347,9 @@ print(sensitivity)
 
 Prior sensitivity is measured using total variation distance:
 
-$$
-\operatorname{TV}(p,q)
-=
-\frac{1}{2}
-\sum_{h=1}^{K}|p_h-q_h|.
-$$
+```math
+\operatorname{TV}(p,q)=\frac{1}{2}\sum_{h=1}^{K}\left|p_h-q_h\right|.
+```
 
 Values range from zero to one, subject to numerical precision.
 
@@ -382,12 +378,9 @@ recalibration procedure.
 Given predictive probabilities $p_h$, the temperature-scaled
 probabilities are:
 
-$$
-q_h(T)
-=
-\frac{p_h^{1/T}}
-{\sum_{g=1}^{K}p_g^{1/T}}.
-$$
+```math
+q_h(T)=\frac{p_h^{1/T}}{\sum_{g=1}^{K}p_g^{1/T}}.
+```
 
 The temperature is fitted by minimising negative log loss on
 independent labelled calibration data.
@@ -462,14 +455,9 @@ for multiclass Brier scores.
 For $N$ observations and $K$ candidate histories, the multiclass
 Brier score is:
 
-$$
-\operatorname{BS}
-=
-\frac{1}{N}
-\sum_{i=1}^{N}
-\sum_{h=1}^{K}
-\left(p_{ih}-\mathbf{1}\{y_i=h\}\right)^2.
-$$
+```math
+\operatorname{BS}=\frac{1}{N}\sum_{i=1}^{N}\sum_{h=1}^{K}\left(p_{ih}-\mathbf{1}\{y_i=h\}\right)^2.
+```
 
 Lower Brier scores indicate better probabilistic predictive
 performance under this scoring convention.
@@ -527,21 +515,21 @@ out-of-sample performance interval.
 ### Bounded Vectorised Bootstrap Resampling
 
 The bootstrap implementation precomputes the loss of each held-out
-observation. For a single model, define the per-observation loss as
+observation. For a single model, define the per-observation loss as:
 
-$$
+```math
 L_i=\sum_{h=1}^{K}\left(p_{ih}-\mathbf{1}\{y_i=h\}\right)^2.
-$$
+```
 
 For paired comparisons, $L_i$ is instead the difference between
 primary and reference losses on the same observation.
 
 For each replicate $r$, independently sample $N$ indices with
-replacement from $\{1,\ldots,N\}$ and compute
+replacement from $`\{1,\ldots,N\}`$ and compute:
 
-$$
+```math
 B_r=\frac{1}{N}\sum_{j=1}^{N}L_{I_{rj}}.
-$$
+```
 
 Rather than evaluating one replicate per Python iteration, RBIA
 constructs batches of sampled indices and evaluates their mean losses
@@ -549,11 +537,11 @@ simultaneously using NumPy. The percentile interval is calculated from
 all replicate means. The point estimate remains the mean of the
 original per-observation losses, not the mean of the bootstrap draws.
 
-For $R$ requested replicates, the nominal internal batch size is
+For $R$ requested replicates, the nominal internal batch size is:
 
-$$
+```math
 B_{\mathrm{boot}}=\max\left(1,\left\lfloor\frac{131072}{N}\right\rfloor\right).
-$$
+```
 
 The final batch may contain fewer replicates. For datasets larger
 than 131,072 observations, the implementation processes one replicate
@@ -563,7 +551,7 @@ input sizes.
 
 The resampling stage still requires $O(RN)$ arithmetic work, but
 reduces Python loop overhead. Temporary index and gathered-loss
-arrays use $O(N\min(R,B_{\mathrm{boot}}))$ storage; the replicate
+arrays use $`O(N\min(R,B_{\mathrm{boot}}))`$ storage; the replicate
 means require $O(R)$ storage. This excludes the input predictions,
 per-observation loss construction and percentile calculation workspace.
 
@@ -589,11 +577,9 @@ RBIA is formulated as a finite Bayesian inverse problem.
 
 Let the candidate historical hypothesis space be:
 
-$$
-\mathcal{H}
-=
-\{H_1,H_2,\ldots,H_K\}.
-$$
+```math
+\mathcal{H}=\{H_1,H_2,\ldots,H_K\}.
+```
 
 Each hypothesis represents a specified historical configuration,
 including event ages, event strengths and expected signatures.
@@ -602,14 +588,9 @@ including event ages, event strengths and expected signatures.
 
 The expected observation for history $h$ and feature $j$ is:
 
-$$
-m_{hj}
-=
-b_j+
-\sum_{e=1}^{E}
-s_{he}a_{ej}
-\exp(-\lambda_e t_{he}).
-$$
+```math
+m_{hj}=b_j+\sum_{e=1}^{E}s_{he}a_{ej}\exp(-\lambda_e t_{he}).
+```
 
 | Symbol | Interpretation |
 |---|---|
@@ -617,7 +598,7 @@ $$
 | $b_j$ | Baseline feature value |
 | $s_{he}$ | Strength of event $e$ under history $h$ |
 | $a_{ej}$ | Feature-level event signature |
-| $\lambda_e$ | Event-specific decay rate |
+| $`\lambda_e`$ | Event-specific decay rate |
 | $t_{he}$ | Candidate historical event age |
 | $E$ | Number of potential historical events |
 | $K$ | Number of candidate histories |
@@ -629,36 +610,25 @@ Gaussian measurement errors.
 
 For a feature observation $x_j$:
 
-$$
-X_j\mid H_h
-\sim
-\mathcal{N}(m_{hj},\sigma_j^2).
-$$
+```math
+X_j\mid H_h\sim\mathcal{N}(m_{hj},\sigma_j^2).
+```
 
-Let $\mathcal{O}$ denote the set of observed features.
+Let $`\mathcal{O}`$ denote the set of observed features.
 
 The likelihood is:
 
-$$
-L_h(x)
-=
-\prod_{j\in\mathcal{O}}
-\frac{1}{\sqrt{2\pi}\sigma_j}
-\exp\left(
--\frac{(x_j-m_{hj})^2}{2\sigma_j^2}
-\right).
-$$
+```math
+L_h(x)=\prod_{j\in\mathcal{O}}\frac{1}{\sqrt{2\pi}\sigma_j}\exp\left(-\frac{(x_j-m_{hj})^2}{2\sigma_j^2}\right).
+```
 
 ### Bayesian Posterior
 
-Given prior probability $\pi_h$:
+Given prior probability $`\pi_h`$:
 
-$$
-P(H_h\mid x)
-=
-\frac{\pi_hL_h(x)}
-{\sum_{g=1}^{K}\pi_gL_g(x)}.
-$$
+```math
+P(H_h\mid x)=\frac{\pi_hL_h(x)}{\sum_{g=1}^{K}\pi_gL_g(x)}.
+```
 
 The implemented inference targets the exact finite Bayesian posterior
 under the specified model, subject to finite-precision arithmetic
@@ -671,27 +641,16 @@ they cancel during posterior normalisation.
 
 The resulting log-weight is:
 
-$$
-z_h
-=
-\log(\pi_h)
--
-\frac{1}{2}
-\sum_{j\in\mathcal{O}}
-\left(
-\frac{x_j-m_{hj}}{\sigma_j}
-\right)^2.
-$$
+```math
+z_h=\log(\pi_h)-\frac{1}{2}\sum_{j\in\mathcal{O}}\left(\frac{x_j-m_{hj}}{\sigma_j}\right)^2.
+```
 
 Posterior probabilities are computed using centred exponential
 normalisation:
 
-$$
-P(H_h\mid x)
-=
-\frac{\exp(z_h-z_{\max})}
-{\sum_{g=1}^{K}\exp(z_g-z_{\max})}.
-$$
+```math
+P(H_h\mid x)=\frac{\exp(z_h-z_{\max})}{\sum_{g=1}^{K}\exp(z_g-z_{\max})}.
+```
 
 This transformation mitigates numerical overflow and underflow
 during posterior normalisation.
@@ -704,9 +663,9 @@ under the specified model.
 
 When no informative measurements are available:
 
-$$
+```math
 P(H_h\mid x)=\pi_h.
-$$
+```
 
 The implementation bypasses unnecessary likelihood evaluation
 for entirely uninformative observation batches.
@@ -870,15 +829,9 @@ contrasts using exact rational arithmetic.
 
 Relative to a reference history $r$:
 
-$$
-\ell_h-\ell_r
-=
-\sum_{j\in\mathcal{O}}
-\frac{m_{hj}-m_{rj}}{\sigma_j^2}
-\left(
-x_j-\frac{m_{hj}+m_{rj}}{2}
-\right).
-$$
+```math
+\ell_h-\ell_r=\sum_{j\in\mathcal{O}}\frac{m_{hj}-m_{rj}}{\sigma_j^2}\left(x_j-\frac{m_{hj}+m_{rj}}{2}\right).
+```
 
 The contrasts are centred before conversion to floating-point values.
 
@@ -891,11 +844,15 @@ ordinary-scale inference.
 ### Bootstrap Computational Efficiency
 
 Bootstrap resampling evaluates multiple replicate means in a single
-NumPy operation when the observation count permits. The nominal
-sampled-index budget is 131,072 per batch, with at least one complete
-replicate processed at a time. This improves computational throughput
-without changing the Bayesian inference engine or the bootstrap
-estimator. See [Bounded Vectorised Bootstrap Resampling](#bounded-vectorised-bootstrap-resampling)
+NumPy operation when the observation count permits.
+
+The nominal sampled-index budget is 131,072 per batch, with at least
+one complete replicate processed at a time.
+
+This can improve computational throughput without changing the
+Bayesian inference engine or the bootstrap estimator.
+
+See [Bounded Vectorised Bootstrap Resampling](#bounded-vectorised-bootstrap-resampling)
 for the mathematical formulation and memory trade-offs.
 
 ---
@@ -934,17 +891,17 @@ Let:
 Ordinary Gaussian posterior computation has worst-case arithmetic
 complexity:
 
-$$
+```math
 O(NKD).
-$$
+```
 
 The ordinary inference working memory is approximately:
 
-$$
-O(BD+BK),
-$$
+```math
+O(BD+BK).
+```
 
-excluding model storage, input conversion and the complete output
+This excludes model storage, input conversion and the complete output
 matrix allocated by `predict_proba()`.
 
 The exact-rational fallback has additional arithmetic and storage
@@ -1006,15 +963,21 @@ used identical precomputed synthetic losses and random seeds.
 
 Timings are medians of three runs for each implementation on Linux
 x86-64 with an AMD EPYC 9V74 processor, Python 3.13.5 and NumPy 2.3.5.
+
 The synthetic loss vectors were generated using
 `np.random.default_rng(9).uniform(0, 2, N)`; both resampling kernels
-used `np.random.default_rng(42)`. All four tested workloads produced
-exactly identical replicate means in this environment.
+used `np.random.default_rng(42)`.
+
+All four tested workloads produced exactly identical replicate means
+in this environment.
 
 The benchmark measures the resampling kernel, including random index
 generation, allocation and mean calculation. It excludes probability
 validation, per-observation loss construction and percentile interval
-calculation. It is not an end-to-end bootstrap or inference benchmark.
+calculation.
+
+It is not an end-to-end bootstrap or inference benchmark.
+
 The large-input result demonstrates that batching does not guarantee
 a speedup. These local measurements are hardware- and environment-specific,
 not an independent performance certification.
